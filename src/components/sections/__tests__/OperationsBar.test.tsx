@@ -49,6 +49,11 @@ function CameraPresetProbe() {
   return <p data-testid="camera-preset">{state.cameraPresetId}</p>;
 }
 
+function SelectedFormationIdProbe() {
+  const state = useAppState();
+  return <p data-testid="selected-formation-id">{state.selectedFormationId}</p>;
+}
+
 describe('OperationsBar', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -129,6 +134,30 @@ describe('OperationsBar', () => {
     await user.upload(screen.getByLabelText('インポート'), file);
 
     expect(memberCountText()).toBe('1');
+  });
+
+  it('複数フォーメーションを含むファイルを選択すると先頭のフォーメーションが選択される(1.5 フォーメーション作成・選択・削除)', async () => {
+    const json = JSON.stringify({
+      version: 2,
+      members: [],
+      formations: [
+        { id: 'f-1', name: 'フォーメーション1', positions: {} },
+        { id: 'f-2', name: 'フォーメーション2', positions: {} },
+      ],
+    });
+    const fileIO = fakeFileIO({ read: vi.fn().mockResolvedValue(json) });
+    const user = userEvent.setup();
+    render(
+      <AppStateProvider storage={noopStorage()}>
+        <OperationsBar storage={noopStorage()} fileIO={fileIO} />
+        <SelectedFormationIdProbe />
+      </AppStateProvider>,
+    );
+
+    const file = new File([json], 'formation.json', { type: 'application/json' });
+    await user.upload(screen.getByLabelText('インポート'), file);
+
+    expect(screen.getByTestId('selected-formation-id').textContent).toBe('f-1');
   });
 
   it('不正な形式のファイルを選択するとエラーダイアログが表示され、演目は変更されない(2.4 インポート失敗)', async () => {
