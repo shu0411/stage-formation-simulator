@@ -7,15 +7,19 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       const selectionStillExists = action.show.formations.some(
         (formation) => formation.id === state.selectedFormationId,
       );
+      const selectedFormationId =
+        action.selectedFormationId ??
+        (selectionStillExists ? state.selectedFormationId : action.show.formations[0].id);
       return {
         ...state,
         show: action.show,
-        selectedFormationId: selectionStillExists
-          ? state.selectedFormationId
-          : action.show.formations[0].id,
+        selectedFormationId,
         isDirty: true,
       };
     }
+
+    case 'SELECT_FORMATION':
+      return { ...state, selectedFormationId: action.formationId };
 
     case 'OPEN_EDITOR':
       return { ...state, isEditorOpen: true };

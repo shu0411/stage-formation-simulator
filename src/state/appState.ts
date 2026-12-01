@@ -15,7 +15,8 @@ export type AppState = {
 };
 
 export type AppAction =
-  | { type: 'REPLACE_SHOW'; show: Show }
+  | { type: 'REPLACE_SHOW'; show: Show; selectedFormationId?: string }
+  | { type: 'SELECT_FORMATION'; formationId: string }
   | { type: 'OPEN_EDITOR' }
   | { type: 'CLOSE_EDITOR' }
   | { type: 'MARK_SAVED' }
