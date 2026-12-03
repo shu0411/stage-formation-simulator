@@ -52,12 +52,42 @@ describe('appReducer', () => {
     expect(next.selectedFormationId).toBe('f-2');
   });
 
+  it('REPLACE_SHOW: selectedFormationIdを指定した場合はそれを選択する（1.5 フォーメーション作成・選択・削除）', () => {
+    const state = createInitialAppState(emptyShow('f-1'));
+    const show: Show = {
+      members: [],
+      formations: [
+        { id: 'f-1', name: 'フォーメーション1', positions: {} },
+        { id: 'f-2', name: 'フォーメーション2', positions: {} },
+      ],
+    };
+
+    const next = appReducer(state, { type: 'REPLACE_SHOW', show, selectedFormationId: 'f-2' });
+
+    expect(next.selectedFormationId).toBe('f-2');
+  });
+
   it('REPLACE_SHOW: 選択中のカメラ位置は維持される（仕様: カメラ位置の切り替え）', () => {
     const state: AppState = { ...createInitialAppState(emptyShow()), cameraPresetId: 'left' };
 
     const next = appReducer(state, { type: 'REPLACE_SHOW', show: emptyShow() });
 
     expect(next.cameraPresetId).toBe('left');
+  });
+
+  it('SELECT_FORMATION: selectedFormationIdを変更し、isDirtyは変更しない（1.5 フォーメーション作成・選択・削除の選択）', () => {
+    const state = createInitialAppState({
+      members: [],
+      formations: [
+        { id: 'f-1', name: 'フォーメーション1', positions: {} },
+        { id: 'f-2', name: 'フォーメーション2', positions: {} },
+      ],
+    });
+
+    const next = appReducer(state, { type: 'SELECT_FORMATION', formationId: 'f-2' });
+
+    expect(next.selectedFormationId).toBe('f-2');
+    expect(next.isDirty).toBe(false);
   });
 
   it('OPEN_EDITOR / CLOSE_EDITOR: ポップアップの開閉状態を切り替える（1.5 2Dエディター表示）', () => {

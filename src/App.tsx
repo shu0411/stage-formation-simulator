@@ -1,6 +1,7 @@
 import { FormationEditorDialog } from './components/dialogs/FormationEditorDialog';
 import { FormationView3D } from './components/sections/FormationView3D';
 import { FormationThumbnail } from './components/sections/FormationThumbnail';
+import { FormationListBar } from './components/sections/FormationListBar';
 import { OperationsBar } from './components/sections/OperationsBar';
 import type { FormationFileIO, FormationStorage } from './application/ports';
 import { useAppState } from './state/useAppState';
@@ -23,6 +24,7 @@ function App({ storage, fileIO }: AppProps) {
           <FormationThumbnail />
         </div>
       </div>
+      <FormationListBar />
       <OperationsBar storage={storage} fileIO={fileIO} />
       {state.isEditorOpen && <FormationEditorDialog />}
     </div>

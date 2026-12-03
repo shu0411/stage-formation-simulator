@@ -53,7 +53,7 @@ export function OperationsBar({ storage, fileIO }: OperationsBarProps) {
       window.alert(IMPORT_ERROR_MESSAGE);
       return;
     }
-    dispatch({ type: 'REPLACE_SHOW', show });
+    dispatch({ type: 'REPLACE_SHOW', show, selectedFormationId: show.formations[0].id });
   };
 
   const handleSelectCameraPreset = (presetId: CameraPresetId) => {

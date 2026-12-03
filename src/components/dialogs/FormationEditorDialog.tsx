@@ -250,7 +250,11 @@ export function FormationEditorDialog() {
     if (selectedMember === null) {
       return;
     }
-    if (window.confirm(`「${selectedMember.name}」を削除しますか？`)) {
+    const confirmMessage =
+      draft.formations.length > 1
+        ? `「${selectedMember.name}」を削除しますか？（すべてのフォーメーションから削除されます）`
+        : `「${selectedMember.name}」を削除しますか？`;
+    if (window.confirm(confirmMessage)) {
       setDraft((current) => removeMember(current, selectedMember.id));
       setSelectedMemberId(null);
       setIsDraftDirty(true);

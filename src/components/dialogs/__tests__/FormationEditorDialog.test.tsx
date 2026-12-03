@@ -19,6 +19,18 @@ function OpenEditorOnMount() {
   return null;
 }
 
+type SelectFormationOnMountProps = {
+  formationId: string;
+};
+
+function SelectFormationOnMount({ formationId }: SelectFormationOnMountProps) {
+  const dispatch = useAppDispatch();
+  useEffect(() => {
+    dispatch({ type: 'SELECT_FORMATION', formationId });
+  }, [dispatch, formationId]);
+  return null;
+}
+
 function IsEditorOpenProbe() {
   const state = useAppState();
   return <p data-testid="is-editor-open">{String(state.isEditorOpen)}</p>;
@@ -27,6 +39,23 @@ function IsEditorOpenProbe() {
 function ShowMemberCountProbe() {
   const state = useAppState();
   return <p data-testid="show-member-count">{state.show.members.length}</p>;
+}
+
+function ConditionalFormationEditorDialog() {
+  const state = useAppState();
+  return state.isEditorOpen ? <FormationEditorDialog /> : null;
+}
+
+function renderDialogSelecting(json: string, formationId: string) {
+  return render(
+    <AppStateProvider storage={noopStorage(json)}>
+      <SelectFormationOnMount formationId={formationId} />
+      <OpenEditorOnMount />
+      <IsEditorOpenProbe />
+      <ShowMemberCountProbe />
+      <ConditionalFormationEditorDialog />
+    </AppStateProvider>,
+  );
 }
 
 function renderDialog(json: string | null = null) {
@@ -53,6 +82,17 @@ function showJsonWithOneMember() {
     version: 2,
     members: [{ id: 'id-1', name: 'メンバー1', color: '#4a7dff', height: 160 }],
     formations: [{ id: 'f-1', name: 'フォーメーション1', positions: { 'id-1': { x: 0, y: 0 } } }],
+  });
+}
+
+function showJsonWithOneMemberAndTwoFormations() {
+  return JSON.stringify({
+    version: 2,
+    members: [{ id: 'id-1', name: 'メンバー1', color: '#4a7dff', height: 160 }],
+    formations: [
+      { id: 'f-1', name: 'フォーメーション1', positions: { 'id-1': { x: 0, y: 0 } } },
+      { id: 'f-2', name: 'フォーメーション2', positions: { 'id-1': { x: 1, y: 1 } } },
+    ],
   });
 }
 
@@ -182,6 +222,56 @@ describe('FormationEditorDialog', () => {
     });
   });
 
+  describe('編集対象のフォーメーション(1.5 フォーメーション作成・選択・削除)', () => {
+    function showJsonWithTwoFormations() {
+      return JSON.stringify({
+        version: 2,
+        members: [{ id: 'id-1', name: 'メンバー1', color: '#4a7dff', height: 160 }],
+        formations: [
+          { id: 'f-1', name: 'フォーメーション1', positions: { 'id-1': { x: 0, y: 0 } } },
+          { id: 'f-2', name: 'フォーメーション2', positions: { 'id-1': { x: 2, y: 2 } } },
+        ],
+      });
+    }
+
+    it('開いた時点で選択中のフォーメーションを編集対象にする', async () => {
+      renderDialogSelecting(showJsonWithTwoFormations(), 'f-2');
+
+      await screen.findByTestId('member-id-1');
+      await userEvent.setup().click(screen.getByTestId('member-id-1'));
+
+      expect(screen.getByLabelText('左右')).toHaveValue('2');
+      expect(screen.getByLabelText('前後')).toHaveValue('2');
+    });
+
+    it('確定すると編集対象のフォーメーションだけの立ち位置が変わり、他のフォーメーションは変わらない', async () => {
+      const user = userEvent.setup();
+      function TargetFormationPositionProbe() {
+        const state = useAppState();
+        const position = state.show.formations.find((f) => f.id === 'f-1')?.positions['id-1'];
+        return <p data-testid="f1-position">{JSON.stringify(position)}</p>;
+      }
+      render(
+        <AppStateProvider storage={noopStorage(showJsonWithTwoFormations())}>
+          <SelectFormationOnMount formationId="f-2" />
+          <OpenEditorOnMount />
+          <TargetFormationPositionProbe />
+          <ConditionalFormationEditorDialog />
+        </AppStateProvider>,
+      );
+
+      await screen.findByTestId('member-id-1');
+      await user.click(screen.getByTestId('member-id-1'));
+      const input = screen.getByLabelText('左右');
+      await user.clear(input);
+      await user.type(input, '4');
+      await user.tab();
+      await user.click(screen.getByRole('button', { name: '確定' }));
+
+      expect(screen.getByTestId('f1-position').textContent).toBe('{"x":0,"y":0}');
+    });
+  });
+
   describe('メンバー追加', () => {
     it('メンバーが0人のとき、追加操作で原点に「メンバー1」が1人配置される', async () => {
       const user = userEvent.setup();
@@ -253,6 +343,30 @@ describe('FormationEditorDialog', () => {
       await user.click(screen.getByRole('button', { name: '削除' }));
 
       expect(screen.getByTestId('member-id-1')).toBeInTheDocument();
+    });
+
+    it('フォーメーションが1つのときの確認メッセージは「すべてのフォーメーションから削除されます」を含まない', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const user = userEvent.setup();
+      renderDialog(showJsonWithOneMember());
+
+      await user.click(screen.getByTestId('member-id-1'));
+      await user.click(screen.getByRole('button', { name: '削除' }));
+
+      expect(confirmSpy).toHaveBeenCalledWith('「メンバー1」を削除しますか？');
+    });
+
+    it('フォーメーションが2つ以上のときの確認メッセージは「すべてのフォーメーションから削除されます」を含む(1.5 フォーメーション作成・選択・削除のメンバー操作の影響)', async () => {
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const user = userEvent.setup();
+      renderDialog(showJsonWithOneMemberAndTwoFormations());
+
+      await user.click(screen.getByTestId('member-id-1'));
+      await user.click(screen.getByRole('button', { name: '削除' }));
+
+      expect(confirmSpy).toHaveBeenCalledWith(
+        '「メンバー1」を削除しますか？（すべてのフォーメーションから削除されます）',
+      );
     });
   });
 
