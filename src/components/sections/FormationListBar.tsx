@@ -13,7 +13,9 @@ import {
   removeFormation,
   selectionAfterRemoval,
 } from '../../domain/formationOperations';
+import { getPlacedMembers } from '../../domain/show';
 import { useAppDispatch, useAppState } from '../../state/useAppState';
+import { FormationStageSvg } from '../parts/FormationStageSvg';
 import './FormationListBar.css';
 
 const ADD_FORMATION_LABEL = 'フォーメーションを追加';
@@ -78,15 +80,28 @@ export function FormationListBar() {
           onChange={handleSelect}
           className="formation-list-bar__group"
         >
-          {formations.map((formation) => (
-            <ToggleButton
-              key={formation.id}
-              value={formation.id}
-              ref={formation.id === state.selectedFormationId ? selectedItemRef : undefined}
-            >
-              {formation.name}
-            </ToggleButton>
-          ))}
+          {formations.map((formation, index) => {
+            const number = index + 1;
+            return (
+              <ToggleButton
+                key={formation.id}
+                value={formation.id}
+                aria-label={`フォーメーション${number}`}
+                ref={formation.id === state.selectedFormationId ? selectedItemRef : undefined}
+                className="formation-list-bar__item"
+              >
+                <span className="formation-list-bar__title">
+                  <span className="formation-list-bar__number">{number}</span>
+                  <span className="formation-list-bar__name">{formation.name}</span>
+                </span>
+                <FormationStageSvg
+                  members={getPlacedMembers(state.show, formation.id)}
+                  className="formation-list-bar__thumbnail"
+                  minimal
+                />
+              </ToggleButton>
+            );
+          })}
         </ToggleButtonGroup>
       </div>
       <div className="formation-list-bar__actions">

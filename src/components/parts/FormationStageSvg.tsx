@@ -4,6 +4,7 @@ import { DRAG_HANDLE_ATTRIBUTE, useSuppressTouchScroll } from '../../hooks/useSu
 import {
   AXIS_LABEL_MARGIN,
   DIRECTION_LABEL_MARGIN,
+  MINIMAL_STAGE_VIEW_BOX,
   STAGE_RECT,
   STAGE_VIEW_BOX,
   toSvgPoint,
@@ -31,6 +32,8 @@ type FormationStageSvgProps = {
   onSelectMember?: (id: string) => void;
   onMoveMember?: (id: string, x: number, y: number) => void;
   className?: string;
+  /** true の場合、グリッド線・グリッド番号・方向ラベルを描画せず、ステージ枠とメンバーの丸だけを描画する（サムネイル用途）。 */
+  minimal?: boolean;
 };
 
 const MEMBER_RADIUS = 0.3;
@@ -113,6 +116,8 @@ function DirectionLabel({
 /**
  * ステージの俯瞰図を SVG で描画する（2.1: サムネイルとポップアップで共用）。
  * viewBox はグリッド番号表示用の余白を含み、ステージ本体（STAGE_RECT）はその内側に描画する。
+ * `minimal` が true のときはグリッド・方向ラベルを描画せず、ステージ本体に近い viewBox を使う
+ * （画面左上のサムネイル・フォーメーションリストのサムネイル用途）。
  */
 export function FormationStageSvg({
   members,
@@ -122,6 +127,7 @@ export function FormationStageSvg({
   onSelectMember,
   onMoveMember,
   className,
+  minimal = false,
 }: FormationStageSvgProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const { startDrag } = useMemberDrag(svgRef, (id, x, y) => onMoveMember?.(id, x, y), dragStep);
@@ -131,13 +137,14 @@ export function FormationStageSvg({
   const horizontalLineValues = gridLineValues(Y_AXIS_SCALE, 0, STAGE_DEPTH);
   const stageRight = STAGE_RECT.minX + STAGE_RECT.width;
   const stageBottom = STAGE_RECT.minY + STAGE_RECT.height;
+  const viewBox = minimal ? MINIMAL_STAGE_VIEW_BOX : STAGE_VIEW_BOX;
 
   return (
     <svg
       ref={svgRef}
       className={className}
-      viewBox={`${STAGE_VIEW_BOX.minX} ${STAGE_VIEW_BOX.minY} ${STAGE_VIEW_BOX.width} ${STAGE_VIEW_BOX.height}`}
-      style={{ aspectRatio: `${STAGE_VIEW_BOX.width} / ${STAGE_VIEW_BOX.height}` }}
+      viewBox={`${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}`}
+      style={{ aspectRatio: `${viewBox.width} / ${viewBox.height}` }}
       role="img"
       aria-label="ステージの俯瞰図"
     >
@@ -148,73 +155,77 @@ export function FormationStageSvg({
         width={STAGE_RECT.width}
         height={STAGE_RECT.height}
       />
-      {verticalLineValues.map((value) => {
-        const x = toMeters(value, X_AXIS_SCALE);
-        return (
-          <line
-            key={`v-${value}`}
-            className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
-            x1={x}
-            y1={STAGE_RECT.minY}
-            x2={x}
-            y2={stageBottom}
-          />
-        );
-      })}
-      {horizontalLineValues.map((value) => {
-        const y = STAGE_DEPTH - toMeters(value, Y_AXIS_SCALE);
-        return (
-          <line
-            key={`h-${value}`}
-            className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
-            x1={STAGE_RECT.minX}
-            y1={y}
-            x2={stageRight}
-            y2={y}
-          />
-        );
-      })}
-      {verticalLineValues.map((value) => (
-        <text
-          key={`vl-${value}`}
-          className="grid-label"
-          x={toMeters(value, X_AXIS_SCALE)}
-          y={stageBottom + LABEL_OFFSET}
-        >
-          {value}
-        </text>
-      ))}
-      {horizontalLineValues.map((value) => {
-        const y = STAGE_DEPTH - toMeters(value, Y_AXIS_SCALE);
-        return (
-          <g key={`hl-${value}`}>
-            <text className="grid-label" x={STAGE_RECT.minX - LABEL_OFFSET} y={y}>
+      {!minimal && (
+        <>
+          {verticalLineValues.map((value) => {
+            const x = toMeters(value, X_AXIS_SCALE);
+            return (
+              <line
+                key={`v-${value}`}
+                className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
+                x1={x}
+                y1={STAGE_RECT.minY}
+                x2={x}
+                y2={stageBottom}
+              />
+            );
+          })}
+          {horizontalLineValues.map((value) => {
+            const y = STAGE_DEPTH - toMeters(value, Y_AXIS_SCALE);
+            return (
+              <line
+                key={`h-${value}`}
+                className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
+                x1={STAGE_RECT.minX}
+                y1={y}
+                x2={stageRight}
+                y2={y}
+              />
+            );
+          })}
+          {verticalLineValues.map((value) => (
+            <text
+              key={`vl-${value}`}
+              className="grid-label"
+              x={toMeters(value, X_AXIS_SCALE)}
+              y={stageBottom + LABEL_OFFSET}
+            >
               {value}
             </text>
-            <text className="grid-label" x={stageRight + LABEL_OFFSET} y={y}>
-              {value}
-            </text>
-          </g>
-        );
-      })}
-      <DirectionLabel
-        x={stageRight + DIRECTION_LABEL_OFFSET}
-        y={(STAGE_RECT.minY + stageBottom) / 2}
-        text="上手"
-        orientation="vertical"
-      />
-      <DirectionLabel
-        x={STAGE_RECT.minX - DIRECTION_LABEL_OFFSET}
-        y={(STAGE_RECT.minY + stageBottom) / 2}
-        text="下手"
-        orientation="vertical"
-      />
-      <DirectionLabel
-        x={(STAGE_RECT.minX + stageRight) / 2}
-        y={stageBottom + DIRECTION_LABEL_OFFSET}
-        text="客席側"
-        orientation="horizontal"
-      />
+          ))}
+          {horizontalLineValues.map((value) => {
+            const y = STAGE_DEPTH - toMeters(value, Y_AXIS_SCALE);
+            return (
+              <g key={`hl-${value}`}>
+                <text className="grid-label" x={STAGE_RECT.minX - LABEL_OFFSET} y={y}>
+                  {value}
+                </text>
+                <text className="grid-label" x={stageRight + LABEL_OFFSET} y={y}>
+                  {value}
+                </text>
+              </g>
+            );
+          })}
+          <DirectionLabel
+            x={stageRight + DIRECTION_LABEL_OFFSET}
+            y={(STAGE_RECT.minY + stageBottom) / 2}
+            text="上手"
+            orientation="vertical"
+          />
+          <DirectionLabel
+            x={STAGE_RECT.minX - DIRECTION_LABEL_OFFSET}
+            y={(STAGE_RECT.minY + stageBottom) / 2}
+            text="下手"
+            orientation="vertical"
+          />
+          <DirectionLabel
+            x={(STAGE_RECT.minX + stageRight) / 2}
+            y={stageBottom + DIRECTION_LABEL_OFFSET}
+            text="客席側"
+            orientation="horizontal"
+          />
+        </>
+      )}
       {members.map((member) => {
         const point = toSvgPoint(member.x, member.y);
         const selected = member.id === selectedMemberId;

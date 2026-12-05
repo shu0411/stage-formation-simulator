@@ -305,4 +305,33 @@ describe('FormationStageSvg', () => {
     expect(screen.getByText('下手')).toHaveStyle({ writingMode: 'vertical-rl' });
     expect(screen.getByText('客席側')).not.toHaveStyle({ writingMode: 'vertical-rl' });
   });
+
+  describe('minimalモード(サムネイル用途)', () => {
+    it('グリッド線・グリッド番号・方向ラベルを描画しない', () => {
+      const { container } = render(<FormationStageSvg members={[]} minimal />);
+
+      expect(container.querySelectorAll('.grid-line').length).toBe(0);
+      expect(screen.queryByText(String(Y_AXIS_SCALE.referenceValue))).not.toBeInTheDocument();
+      expect(screen.queryByText('上手')).not.toBeInTheDocument();
+      expect(screen.queryByText('下手')).not.toBeInTheDocument();
+      expect(screen.queryByText('客席側')).not.toBeInTheDocument();
+    });
+
+    it('ステージ枠とメンバーの丸は描画する', () => {
+      const members: PlacedMember[] = [
+        { id: 'id-1', name: 'メンバー1', x: 0, y: 0, color: '#ff0000', height: 160 },
+      ];
+      const { container } = render(<FormationStageSvg members={members} minimal />);
+
+      expect(container.querySelector('.stage-border')).toBeInTheDocument();
+      expect(screen.getByTestId('member-id-1')).toBeInTheDocument();
+    });
+
+    it('指定しないときは従来どおりグリッド・ラベルがすべて描画される', () => {
+      const { container } = render(<FormationStageSvg members={[]} />);
+
+      expect(container.querySelectorAll('.grid-line').length).toBeGreaterThan(0);
+      expect(screen.getByText('上手')).toBeInTheDocument();
+    });
+  });
 });
