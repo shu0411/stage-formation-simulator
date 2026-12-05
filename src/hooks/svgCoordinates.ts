@@ -45,6 +45,23 @@ export const STAGE_VIEW_BOX = {
 };
 
 /**
+ * `minimal` 表示（グリッド・ラベルなし。サムネイル用途）の viewBox の余白（メートル相当）。
+ * ステージ枠線（`stroke-width: 0.05`）がクリップされない程度の最小限の余白のみ持つ。
+ */
+const MINIMAL_STAGE_MARGIN = 0.03;
+
+/**
+ * `minimal` 表示の viewBox（2.1: グリッド番号・方向ラベル用の余白を持たず、
+ * ステージ本体（STAGE_RECT）に近い範囲のみを表示する）。
+ */
+export const MINIMAL_STAGE_VIEW_BOX = {
+  minX: STAGE_RECT.minX - MINIMAL_STAGE_MARGIN,
+  minY: STAGE_RECT.minY - MINIMAL_STAGE_MARGIN,
+  width: STAGE_RECT.width + MINIMAL_STAGE_MARGIN * 2,
+  height: STAGE_RECT.height + MINIMAL_STAGE_MARGIN * 2,
+};
+
+/**
  * ドメインの立ち位置（バミリ番号）を SVG 上の描画座標（メートル相当）に変換する。
  * x はメートルに変換してそのまま、y は手前端からの距離に変換し、手前ほど下（SVG の y が大きい）
  * になるよう反転する（1.6 座標系）。

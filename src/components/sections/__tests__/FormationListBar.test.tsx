@@ -28,7 +28,7 @@ function showJsonWithFormations(names: string[]) {
 function formationButtons() {
   return screen
     .getAllByRole('button')
-    .filter((button) => button.textContent?.startsWith('フォーメーション'));
+    .filter((button) => /^フォーメーション\d+$/.test(button.getAttribute('aria-label') ?? ''));
 }
 
 function SelectedFormationNameProbe() {
@@ -68,7 +68,7 @@ describe('FormationListBar', () => {
   it('全フォーメーションが並び順どおりに表示され、初期状態では先頭が選択されている(1.5 フォーメーション作成・選択・削除)', () => {
     renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
 
-    expect(formationButtons().map((button) => button.textContent)).toEqual([
+    expect(formationButtons().map((button) => button.getAttribute('aria-label'))).toEqual([
       'フォーメーション1',
       'フォーメーション2',
     ]);
@@ -76,6 +76,34 @@ describe('FormationListBar', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('各項目に並び順の番号(1始まり)と名前が表示される', () => {
+    renderBar(showJsonWithFormations(['オープニング', 'エンディング']));
+
+    const buttons = formationButtons();
+    expect(buttons[0].textContent).toContain('1');
+    expect(buttons[0].textContent).toContain('オープニング');
+    expect(buttons[1].textContent).toContain('2');
+    expect(buttons[1].textContent).toContain('エンディング');
+  });
+
+  it('項目のaria-labelはフォーメーション名に依存せず番号から決まる', () => {
+    renderBar(showJsonWithFormations(['オープニング', 'エンディング']));
+
+    expect(screen.getByRole('button', { name: 'フォーメーション1' })).toHaveTextContent(
+      'オープニング',
+    );
+    expect(screen.getByRole('button', { name: 'フォーメーション2' })).toHaveTextContent(
+      'エンディング',
+    );
+  });
+
+  it('各項目にそのフォーメーションの立ち位置のサムネイルが表示される', () => {
+    renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+    const images = screen.getAllByRole('img', { name: 'ステージの俯瞰図' });
+    expect(images.length).toBe(2);
   });
 
   it('項目をクリックするとそのフォーメーションが選択される(選択)', async () => {
@@ -118,11 +146,26 @@ describe('FormationListBar', () => {
 
       expect(screen.getByTestId('formation-count').textContent).toBe('3');
       expect(screen.getByTestId('selected-formation-name').textContent).toBe('フォーメーション3');
-      expect(formationButtons().map((button) => button.textContent)).toEqual([
+      expect(formationButtons().map((button) => button.getAttribute('aria-label'))).toEqual([
         'フォーメーション1',
-        'フォーメーション3',
         'フォーメーション2',
+        'フォーメーション3',
       ]);
+    });
+
+    it('追加すると並び順の番号が振り直される(番号はデータとして保存されない)', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['オープニング', 'エンディング']));
+
+      await user.click(screen.getByRole('button', { name: ADD_LABEL }));
+
+      const buttons = formationButtons();
+      expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+        'フォーメーション1',
+        'フォーメーション2',
+        'フォーメーション3',
+      ]);
+      expect(buttons[1].textContent).toContain('2');
     });
 
     it('追加は未保存の変更として扱われる(作成)', async () => {
@@ -159,6 +202,20 @@ describe('FormationListBar', () => {
       expect(screen.getByTestId('formation-count').textContent).toBe('1');
       expect(screen.getByTestId('selected-formation-name').textContent).toBe('フォーメーション2');
       expect(screen.getByTestId('is-dirty').textContent).toBe('true');
+    });
+
+    it('削除すると並び順の番号が振り直される', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['オープニング', '中間', 'エンディング']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '削除' }));
+
+      expect(formationButtons().map((button) => button.getAttribute('aria-label'))).toEqual([
+        'フォーメーション1',
+        'フォーメーション2',
+      ]);
     });
 
     it('確認ダイアログでキャンセルすると削除されない', async () => {
