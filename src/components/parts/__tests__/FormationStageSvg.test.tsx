@@ -307,10 +307,11 @@ describe('FormationStageSvg', () => {
   });
 
   describe('minimalモード(サムネイル用途)', () => {
-    it('グリッド線・グリッド番号・方向ラベルを描画しない', () => {
+    it('グリッド線は表示し、グリッド番号・方向ラベルは描画しない', () => {
       const { container } = render(<FormationStageSvg members={[]} minimal />);
 
-      expect(container.querySelectorAll('.grid-line').length).toBe(0);
+      expect(container.querySelectorAll('.grid-line').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.grid-label').length).toBe(0);
       expect(screen.queryByText(String(Y_AXIS_SCALE.referenceValue))).not.toBeInTheDocument();
       expect(screen.queryByText('上手')).not.toBeInTheDocument();
       expect(screen.queryByText('下手')).not.toBeInTheDocument();

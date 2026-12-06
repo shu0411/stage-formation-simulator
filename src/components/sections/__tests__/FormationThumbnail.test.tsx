@@ -40,14 +40,14 @@ describe('FormationThumbnail', () => {
     expect(screen.getByRole('img', { name: 'ステージの俯瞰図' })).toBeInTheDocument();
   });
 
-  it('グリッド・方向ラベルのないminimal表示にする（仕様: 画面左上のサムネイル）', () => {
+  it('グリッド番号・方向ラベルのないminimal表示にする（仕様: 画面左上のサムネイル）', () => {
     const { container } = render(
       <AppStateProvider storage={noopStorage()}>
         <FormationThumbnail />
       </AppStateProvider>,
     );
 
-    expect(container.querySelectorAll('.grid-line').length).toBe(0);
+    expect(container.querySelectorAll('.grid-label').length).toBe(0);
     expect(screen.queryByText('上手')).not.toBeInTheDocument();
   });
 });

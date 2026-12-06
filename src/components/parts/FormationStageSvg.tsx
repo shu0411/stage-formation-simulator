@@ -32,7 +32,7 @@ type FormationStageSvgProps = {
   onSelectMember?: (id: string) => void;
   onMoveMember?: (id: string, x: number, y: number) => void;
   className?: string;
-  /** true の場合、グリッド線・グリッド番号・方向ラベルを描画せず、ステージ枠とメンバーの丸だけを描画する（サムネイル用途）。 */
+  /** true の場合、グリッド番号・方向ラベルを描画せず、グリッド線とステージ枠・メンバーの丸だけを描画する（サムネイル用途）。 */
   minimal?: boolean;
 };
 
@@ -116,8 +116,8 @@ function DirectionLabel({
 /**
  * ステージの俯瞰図を SVG で描画する（2.1: サムネイルとポップアップで共用）。
  * viewBox はグリッド番号表示用の余白を含み、ステージ本体（STAGE_RECT）はその内側に描画する。
- * `minimal` が true のときはグリッド・方向ラベルを描画せず、ステージ本体に近い viewBox を使う
- * （画面左上のサムネイル・フォーメーションリストのサムネイル用途）。
+ * `minimal` が true のときはグリッド番号・方向ラベルを描画せず（グリッド線は表示する）、
+ * ステージ本体に近い viewBox を使う（画面左上のサムネイル・フォーメーションリストのサムネイル用途）。
  */
 export function FormationStageSvg({
   members,
@@ -155,34 +155,34 @@ export function FormationStageSvg({
         width={STAGE_RECT.width}
         height={STAGE_RECT.height}
       />
+      {verticalLineValues.map((value) => {
+        const x = toMeters(value, X_AXIS_SCALE);
+        return (
+          <line
+            key={`v-${value}`}
+            className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
+            x1={x}
+            y1={STAGE_RECT.minY}
+            x2={x}
+            y2={stageBottom}
+          />
+        );
+      })}
+      {horizontalLineValues.map((value) => {
+        const y = STAGE_DEPTH - toMeters(value, Y_AXIS_SCALE);
+        return (
+          <line
+            key={`h-${value}`}
+            className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
+            x1={STAGE_RECT.minX}
+            y1={y}
+            x2={stageRight}
+            y2={y}
+          />
+        );
+      })}
       {!minimal && (
         <>
-          {verticalLineValues.map((value) => {
-            const x = toMeters(value, X_AXIS_SCALE);
-            return (
-              <line
-                key={`v-${value}`}
-                className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
-                x1={x}
-                y1={STAGE_RECT.minY}
-                x2={x}
-                y2={stageBottom}
-              />
-            );
-          })}
-          {horizontalLineValues.map((value) => {
-            const y = STAGE_DEPTH - toMeters(value, Y_AXIS_SCALE);
-            return (
-              <line
-                key={`h-${value}`}
-                className={value === 0 ? 'grid-line grid-line--center' : 'grid-line'}
-                x1={STAGE_RECT.minX}
-                y1={y}
-                x2={stageRight}
-                y2={y}
-              />
-            );
-          })}
           {verticalLineValues.map((value) => (
             <text
               key={`vl-${value}`}
