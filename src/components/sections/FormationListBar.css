@@ -23,6 +23,32 @@
   white-space: nowrap;
 }
 
+.formation-list-bar__group .MuiToggleButton-root.formation-list-bar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  padding: 0.125rem 0.1875rem;
+}
+
+.formation-list-bar__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+}
+
+.formation-list-bar__number {
+  font-weight: 700;
+  color: #666;
+}
+
+.formation-list-bar__thumbnail {
+  display: block;
+  width: 112px;
+  height: auto;
+}
+
 .formation-list-bar__actions {
   display: flex;
   align-items: center;
