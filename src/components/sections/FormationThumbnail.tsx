@@ -19,7 +19,7 @@ export function FormationThumbnail() {
       onClick={() => dispatch({ type: 'OPEN_EDITOR' })}
       aria-label="2D編集ポップアップを開く"
     >
-      <FormationStageSvg members={members} className="formation-thumbnail__svg" />
+      <FormationStageSvg members={members} className="formation-thumbnail__svg" minimal />
     </button>
   );
 }
