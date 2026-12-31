@@ -169,6 +169,109 @@ test.describe('フォーメーションリスト', () => {
     await expect(page.getByRole('button', { name: 'フォーメーション2' })).toBeVisible();
   });
 
+  test('名前を変更すると入力ダイアログが現在の名前を初期値として表示され、リストに反映される', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    let dialogDefault: string | null = null;
+    page.once('dialog', (dialog) => {
+      dialogDefault = dialog.defaultValue();
+      dialog.accept('オープニング');
+    });
+    await page.getByLabel('フォーメーションの操作').click();
+    await page.getByRole('menuitem', { name: '名前を変更' }).click();
+
+    expect(dialogDefault).toBe('フォーメーション1');
+    await expect(page.getByRole('button', { name: 'フォーメーション1' })).toHaveText(
+      /オープニング/,
+    );
+  });
+
+  test('名前を変更・並び替えをして保存→再読み込みすると、名前と並び順が再現される', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+    await page.getByLabel('フォーメーションを追加').click();
+
+    page.once('dialog', (dialog) => dialog.accept('オープニング'));
+    await page.getByRole('button', { name: 'フォーメーション1' }).click();
+    await page.getByLabel('フォーメーションの操作').click();
+    await page.getByRole('menuitem', { name: '名前を変更' }).click();
+
+    await page.getByLabel('フォーメーションの操作').click();
+    await page.getByRole('menuitem', { name: '右へ移動' }).click();
+    await expect(page.getByRole('button', { name: 'フォーメーション2' })).toHaveText(
+      /オープニング/,
+    );
+
+    await page.getByRole('button', { name: '保存' }).click();
+    await page.reload();
+
+    await expect(page.getByRole('button', { name: 'フォーメーション2' })).toHaveText(
+      /オープニング/,
+    );
+    await expect(page.getByRole('button', { name: 'フォーメーション1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('名前を変更・並び替えをしてエクスポート→インポートすると、名前と並び順が再現される', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+
+    page.once('dialog', (dialog) => dialog.accept('エンディング'));
+    await page.getByLabel('フォーメーションの操作').click();
+    await page.getByRole('menuitem', { name: '名前を変更' }).click();
+    await page.getByLabel('フォーメーションの操作').click();
+    await page.getByRole('menuitem', { name: '左へ移動' }).click();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'エクスポート' }).click();
+    const download = await downloadPromise;
+    const exportedPath = await download.path();
+    const exportedContent = readFileSync(exportedPath!, 'utf-8');
+    expect(JSON.parse(exportedContent).formations.map((f: { name: string }) => f.name)).toEqual([
+      'エンディング',
+      'フォーメーション1',
+    ]);
+
+    await page.reload();
+    await page.getByLabel('インポート').setInputFiles({
+      name: 'formation.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(exportedContent),
+    });
+
+    await expect(page.getByRole('button', { name: 'フォーメーション1' })).toHaveText(
+      /エンディング/,
+    );
+  });
+
+  test('先頭では左へ移動、末尾では右へ移動が選べない', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+
+    await page.getByRole('button', { name: 'フォーメーション1' }).click();
+    await page.getByLabel('フォーメーションの操作').click();
+    await expect(page.getByRole('menuitem', { name: '左へ移動' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'フォーメーション2' }).click();
+    await page.getByLabel('フォーメーションの操作').click();
+    await expect(page.getByRole('menuitem', { name: '右へ移動' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
   test('項目が多い場合、ページ全体は横スクロールせず帯の中だけが横スクロールし、追加した項目が見える位置に表示される', async ({
     page,
   }) => {

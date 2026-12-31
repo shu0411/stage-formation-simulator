@@ -41,3 +41,31 @@ export function selectionAfterRemoval(show: Show, id: string): string {
   const fallbackIndex = index === show.formations.length - 1 ? index - 1 : index + 1;
   return show.formations[fallbackIndex].id;
 }
+
+/** 指定したIDのフォーメーションの名前を更新する（1.5 フォーメーション名前変更）。空文字の場合は変更しない。 */
+export function renameFormation(show: Show, id: string, name: string): Show {
+  if (name === '') {
+    return show;
+  }
+  return {
+    ...show,
+    formations: show.formations.map((formation) =>
+      formation.id === id ? { ...formation, name } : formation,
+    ),
+  };
+}
+
+/**
+ * 指定したIDのフォーメーションを並び順で1つ左（前）／右（後）へ移動する
+ * （1.5 フォーメーション並び替え）。先頭でのleft・末尾でのrightなど範囲外になる場合は変更しない。
+ */
+export function moveFormation(show: Show, id: string, direction: 'left' | 'right'): Show {
+  const index = show.formations.findIndex((formation) => formation.id === id);
+  const targetIndex = direction === 'left' ? index - 1 : index + 1;
+  if (index === -1 || targetIndex < 0 || targetIndex >= show.formations.length) {
+    return show;
+  }
+  const formations = [...show.formations];
+  [formations[index], formations[targetIndex]] = [formations[targetIndex], formations[index]];
+  return { ...show, formations };
+}

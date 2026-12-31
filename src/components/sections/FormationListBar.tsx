@@ -10,7 +10,9 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import {
   duplicateFormation,
+  moveFormation,
   removeFormation,
+  renameFormation,
   selectionAfterRemoval,
 } from '../../domain/formationOperations';
 import { getPlacedMembers } from '../../domain/show';
@@ -20,6 +22,7 @@ import './FormationListBar.css';
 
 const ADD_FORMATION_LABEL = 'フォーメーションを追加';
 const FORMATION_MENU_LABEL = 'フォーメーションの操作';
+const RENAME_PROMPT_MESSAGE = '新しいフォーメーション名を入力してください';
 
 /**
  * フォーメーションリストの帯（1.4 画面構成、1.5 フォーメーション作成・選択・削除）。
@@ -34,12 +37,14 @@ export function FormationListBar() {
   const selectedItemRef = useRef<HTMLButtonElement | null>(null);
 
   const { formations } = state.show;
-  const selectedFormation =
-    formations.find((formation) => formation.id === state.selectedFormationId) ?? formations[0];
+  const selectedIndex = formations.findIndex(
+    (formation) => formation.id === state.selectedFormationId,
+  );
+  const selectedFormation = formations[selectedIndex] ?? formations[0];
 
   useEffect(() => {
     selectedItemRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [state.selectedFormationId, formations.length]);
+  }, [state.selectedFormationId, formations.length, selectedIndex]);
 
   const handleSelect = (_event: MouseEvent<HTMLElement>, formationId: string | null) => {
     if (formationId !== null) {
@@ -69,6 +74,22 @@ export function FormationListBar() {
     const selectedFormationId = selectionAfterRemoval(state.show, selectedFormation.id);
     const show = removeFormation(state.show, selectedFormation.id);
     dispatch({ type: 'REPLACE_SHOW', show, selectedFormationId });
+  };
+
+  const handleRename = () => {
+    handleCloseMenu();
+    const name = window.prompt(RENAME_PROMPT_MESSAGE, selectedFormation.name);
+    if (name === null || name === '') {
+      return;
+    }
+    const show = renameFormation(state.show, selectedFormation.id, name);
+    dispatch({ type: 'REPLACE_SHOW', show });
+  };
+
+  const handleMove = (direction: 'left' | 'right') => {
+    handleCloseMenu();
+    const show = moveFormation(state.show, selectedFormation.id, direction);
+    dispatch({ type: 'REPLACE_SHOW', show });
   };
 
   return (
@@ -114,6 +135,16 @@ export function FormationListBar() {
           <MoreVertIcon />
         </IconButton>
         <Menu anchorEl={menuAnchorEl} open={menuAnchorEl !== null} onClose={handleCloseMenu}>
+          <MenuItem onClick={handleRename}>名前を変更</MenuItem>
+          <MenuItem onClick={() => handleMove('left')} disabled={selectedIndex <= 0}>
+            左へ移動
+          </MenuItem>
+          <MenuItem
+            onClick={() => handleMove('right')}
+            disabled={selectedIndex >= formations.length - 1}
+          >
+            右へ移動
+          </MenuItem>
           <MenuItem onClick={handleDelete} disabled={formations.length <= 1}>
             削除
           </MenuItem>

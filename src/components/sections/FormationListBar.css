@@ -43,6 +43,10 @@
   color: #666;
 }
 
+.formation-list-bar__name {
+  text-transform: none;
+}
+
 .formation-list-bar__thumbnail {
   display: block;
   width: 112px;

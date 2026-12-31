@@ -240,4 +240,166 @@ describe('FormationListBar', () => {
       expect(confirmSpy).toHaveBeenCalledWith('「フォーメーション1」を削除しますか？');
     });
   });
+
+  describe('名前を変更', () => {
+    it('入力ダイアログが現在の名前を初期値として表示され、入力した名前がリストに反映される', async () => {
+      const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('オープニング');
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '名前を変更' }));
+
+      expect(promptSpy).toHaveBeenCalledWith(
+        '新しいフォーメーション名を入力してください',
+        'フォーメーション1',
+      );
+      expect(screen.getByRole('button', { name: 'フォーメーション1' })).toHaveTextContent(
+        'オープニング',
+      );
+    });
+
+    it('名前を変更すると未保存の変更として扱われる', async () => {
+      vi.spyOn(window, 'prompt').mockReturnValue('オープニング');
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '名前を変更' }));
+
+      expect(screen.getByTestId('is-dirty').textContent).toBe('true');
+    });
+
+    it('空文字でOKすると名前は変わらない', async () => {
+      vi.spyOn(window, 'prompt').mockReturnValue('');
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '名前を変更' }));
+
+      expect(screen.getByRole('button', { name: 'フォーメーション1' })).toHaveTextContent(
+        'フォーメーション1',
+      );
+      expect(screen.getByTestId('is-dirty').textContent).toBe('false');
+    });
+
+    it('キャンセルすると名前は変わらない', async () => {
+      vi.spyOn(window, 'prompt').mockReturnValue(null);
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '名前を変更' }));
+
+      expect(screen.getByRole('button', { name: 'フォーメーション1' })).toHaveTextContent(
+        'フォーメーション1',
+      );
+      expect(screen.getByTestId('is-dirty').textContent).toBe('false');
+    });
+  });
+
+  describe('左へ移動・右へ移動', () => {
+    it('右へ移動で選択中フォーメーションの位置が1つ後ろになり、選択は維持される', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '右へ移動' }));
+
+      expect(formationButtons().map((button) => button.getAttribute('aria-label'))).toEqual([
+        'フォーメーション1',
+        'フォーメーション2',
+      ]);
+      expect(screen.getByRole('button', { name: 'フォーメーション2' })).toHaveTextContent(
+        'フォーメーション1',
+      );
+      expect(screen.getByTestId('selected-formation-name').textContent).toBe('フォーメーション1');
+      expect(screen.getByRole('button', { name: 'フォーメーション2' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('左へ移動で選択中フォーメーションの位置が1つ前になり、選択は維持される', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: 'フォーメーション2' }));
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '左へ移動' }));
+
+      expect(screen.getByRole('button', { name: 'フォーメーション1' })).toHaveTextContent(
+        'フォーメーション2',
+      );
+      expect(screen.getByTestId('selected-formation-name').textContent).toBe('フォーメーション2');
+      expect(screen.getByRole('button', { name: 'フォーメーション1' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    });
+
+    it('移動後、選択中の項目が見える位置まで自動でスクロールする', async () => {
+      const scrollIntoViewSpy = vi.spyOn(Element.prototype, 'scrollIntoView');
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+      scrollIntoViewSpy.mockClear();
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '右へ移動' }));
+
+      expect(scrollIntoViewSpy).toHaveBeenCalled();
+    });
+
+    it('移動すると未保存の変更として扱われる', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+      await user.click(screen.getByRole('menuitem', { name: '右へ移動' }));
+
+      expect(screen.getByTestId('is-dirty').textContent).toBe('true');
+    });
+
+    it('先頭のときは左へ移動を選べない', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+
+      expect(screen.getByRole('menuitem', { name: '左へ移動' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+
+    it('末尾のときは右へ移動を選べない', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1', 'フォーメーション2']));
+
+      await user.click(screen.getByRole('button', { name: 'フォーメーション2' }));
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+
+      expect(screen.getByRole('menuitem', { name: '右へ移動' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+
+    it('フォーメーションが1つのときは右へ移動（かつ左へ移動）を選べない', async () => {
+      const user = userEvent.setup();
+      renderBar(showJsonWithFormations(['フォーメーション1']));
+
+      await user.click(screen.getByRole('button', { name: MENU_LABEL }));
+
+      expect(screen.getByRole('menuitem', { name: '左へ移動' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+      expect(screen.getByRole('menuitem', { name: '右へ移動' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+  });
 });

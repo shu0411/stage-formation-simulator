@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateFormation, removeFormation, selectionAfterRemoval } from '../formationOperations';
+import {
+  duplicateFormation,
+  moveFormation,
+  removeFormation,
+  renameFormation,
+  selectionAfterRemoval,
+} from '../formationOperations';
 import type { Show } from '../types';
 
 /** フォーメーションが3つある演目（2.2 技術設計 テスト計画）。 */
@@ -92,5 +98,71 @@ describe('selectionAfterRemoval', () => {
     const show = showWithThreeFormations();
 
     expect(selectionAfterRemoval(show, 'f-3')).toBe('f-2');
+  });
+});
+
+describe('renameFormation', () => {
+  it('指定したIDのフォーメーションの名前を更新する', () => {
+    const show = showWithThreeFormations();
+
+    const next = renameFormation(show, 'f-2', 'オープニング');
+
+    expect(next.formations.map((formation) => formation.name)).toEqual([
+      'フォーメーション1',
+      'オープニング',
+      'フォーメーション3',
+    ]);
+  });
+
+  it('空文字の場合は変更しない', () => {
+    const show = showWithThreeFormations();
+
+    const next = renameFormation(show, 'f-2', '');
+
+    expect(next).toEqual(show);
+  });
+});
+
+describe('moveFormation', () => {
+  it('leftで1つ左へ移動する', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormation(show, 'f-2', 'left');
+
+    expect(next.formations.map((formation) => formation.id)).toEqual(['f-2', 'f-1', 'f-3']);
+  });
+
+  it('rightで1つ右へ移動する', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormation(show, 'f-2', 'right');
+
+    expect(next.formations.map((formation) => formation.id)).toEqual(['f-1', 'f-3', 'f-2']);
+  });
+
+  it('先頭をleftした場合は変化しない', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormation(show, 'f-1', 'left');
+
+    expect(next).toEqual(show);
+  });
+
+  it('末尾をrightした場合は変化しない', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormation(show, 'f-3', 'right');
+
+    expect(next).toEqual(show);
+  });
+
+  it('フォーメーションが1つしかない場合はleft・rightいずれも変化しない', () => {
+    const show: Show = {
+      members: [],
+      formations: [{ id: 'f-1', name: 'フォーメーション1', positions: {} }],
+    };
+
+    expect(moveFormation(show, 'f-1', 'left')).toEqual(show);
+    expect(moveFormation(show, 'f-1', 'right')).toEqual(show);
   });
 });
