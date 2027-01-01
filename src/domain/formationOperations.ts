@@ -61,11 +61,27 @@ export function renameFormation(show: Show, id: string, name: string): Show {
  */
 export function moveFormation(show: Show, id: string, direction: 'left' | 'right'): Show {
   const index = show.formations.findIndex((formation) => formation.id === id);
-  const targetIndex = direction === 'left' ? index - 1 : index + 1;
-  if (index === -1 || targetIndex < 0 || targetIndex >= show.formations.length) {
+  if (index === -1) {
+    return show;
+  }
+  return moveFormationTo(show, id, direction === 'left' ? index - 1 : index + 1);
+}
+
+/**
+ * 指定したIDのフォーメーションを取り除き、toIndexの位置へ挿入する
+ * （1.5 フォーメーション名前変更・並び替えのドラッグでの並び替え）。
+ * idが存在しない・toIndexが範囲外・現在と同じ位置の場合は、同じ参照のshowを返す。
+ */
+export function moveFormationTo(show: Show, id: string, toIndex: number): Show {
+  const fromIndex = show.formations.findIndex((formation) => formation.id === id);
+  if (fromIndex === -1 || toIndex < 0 || toIndex >= show.formations.length) {
+    return show;
+  }
+  if (toIndex === fromIndex) {
     return show;
   }
   const formations = [...show.formations];
-  [formations[index], formations[targetIndex]] = [formations[targetIndex], formations[index]];
+  const [moved] = formations.splice(fromIndex, 1);
+  formations.splice(toIndex, 0, moved);
   return { ...show, formations };
 }
