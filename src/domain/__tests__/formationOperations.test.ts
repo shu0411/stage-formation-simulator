@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   duplicateFormation,
   moveFormation,
+  moveFormationTo,
   removeFormation,
   renameFormation,
   selectionAfterRemoval,
@@ -164,5 +165,58 @@ describe('moveFormation', () => {
 
     expect(moveFormation(show, 'f-1', 'left')).toEqual(show);
     expect(moveFormation(show, 'f-1', 'right')).toEqual(show);
+  });
+});
+
+describe('moveFormationTo', () => {
+  it('前方のインデックスへ移動する', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormationTo(show, 'f-3', 0);
+
+    expect(next.formations.map((formation) => formation.id)).toEqual(['f-3', 'f-1', 'f-2']);
+  });
+
+  it('後方のインデックスへ移動する', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormationTo(show, 'f-1', 2);
+
+    expect(next.formations.map((formation) => formation.id)).toEqual(['f-2', 'f-3', 'f-1']);
+  });
+
+  it('先頭へ移動する', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormationTo(show, 'f-3', 0);
+
+    expect(next.formations[0].id).toBe('f-3');
+  });
+
+  it('末尾へ移動する', () => {
+    const show = showWithThreeFormations();
+
+    const next = moveFormationTo(show, 'f-1', 2);
+
+    expect(next.formations[next.formations.length - 1].id).toBe('f-1');
+  });
+
+  it('範囲外のインデックスの場合は同じ参照を返す', () => {
+    const show = showWithThreeFormations();
+
+    expect(moveFormationTo(show, 'f-1', -1)).toBe(show);
+    expect(moveFormationTo(show, 'f-1', 3)).toBe(show);
+  });
+
+  it('現在と同じ位置への移動の場合は同じ参照を返す', () => {
+    const show = showWithThreeFormations();
+
+    expect(moveFormationTo(show, 'f-2', 1)).toBe(show);
+  });
+
+  it('存在しないIDの場合は同じ参照を返す', () => {
+    const show = showWithThreeFormations();
+
+    expect(moveFormationTo(show, 'f-unknown', 0)).toBe(show);
   });
 });

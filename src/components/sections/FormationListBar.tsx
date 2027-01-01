@@ -5,24 +5,33 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import IconButton from '@mui/material/IconButton';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
-import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
+import type { DragEndEvent, Modifier } from '@dnd-kit/core';
+import { DndContext, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import {
   duplicateFormation,
   moveFormation,
+  moveFormationTo,
   removeFormation,
   renameFormation,
   selectionAfterRemoval,
 } from '../../domain/formationOperations';
 import { getPlacedMembers } from '../../domain/show';
 import { useAppDispatch, useAppState } from '../../state/useAppState';
-import { FormationStageSvg } from '../parts/FormationStageSvg';
+import { FormationListItem } from './FormationListItem';
 import './FormationListBar.css';
 
 const ADD_FORMATION_LABEL = 'フォーメーションを追加';
 const FORMATION_MENU_LABEL = 'フォーメーションの操作';
 const RENAME_PROMPT_MESSAGE = '新しいフォーメーション名を入力してください';
+
+/**
+ * ドラッグ中の項目をポインターに合わせて横方向にだけ動かす（帯の
+ * `overflow-y: hidden` で項目が縦に切れるのを防ぐ。仕様: ドラッグでの並び替え）。
+ */
+const restrictToHorizontalAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
 /**
  * フォーメーションリストの帯（1.4 画面構成、1.5 フォーメーション作成・選択・削除）。
@@ -35,6 +44,12 @@ export function FormationListBar() {
   const dispatch = useAppDispatch();
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
   const selectedItemRef = useRef<HTMLButtonElement | null>(null);
+
+  const mouseSensor = useSensor(MouseSensor, { activationConstraint: { distance: 6 } });
+  const touchSensor = useSensor(TouchSensor, {
+    activationConstraint: { delay: 250, tolerance: 5 },
+  });
+  const sensors = useSensors(mouseSensor, touchSensor);
 
   const { formations } = state.show;
   const selectedIndex = formations.findIndex(
@@ -92,38 +107,51 @@ export function FormationListBar() {
     dispatch({ type: 'REPLACE_SHOW', show });
   };
 
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (over === null) {
+      return;
+    }
+    const draggedId = String(active.id);
+    const toIndex = formations.findIndex((formation) => formation.id === over.id);
+    const show = moveFormationTo(state.show, draggedId, toIndex);
+    if (show === state.show) {
+      dispatch({ type: 'SELECT_FORMATION', formationId: draggedId });
+      return;
+    }
+    dispatch({ type: 'REPLACE_SHOW', show, selectedFormationId: draggedId });
+  };
+
   return (
     <div className="formation-list-bar">
       <div className="formation-list-bar__scroll">
-        <ToggleButtonGroup
-          exclusive
-          value={state.selectedFormationId}
-          onChange={handleSelect}
-          className="formation-list-bar__group"
+        <DndContext
+          sensors={sensors}
+          modifiers={[restrictToHorizontalAxis]}
+          onDragEnd={handleDragEnd}
         >
-          {formations.map((formation, index) => {
-            const number = index + 1;
-            return (
-              <ToggleButton
-                key={formation.id}
-                value={formation.id}
-                aria-label={`フォーメーション${number}`}
-                ref={formation.id === state.selectedFormationId ? selectedItemRef : undefined}
-                className="formation-list-bar__item"
-              >
-                <span className="formation-list-bar__title">
-                  <span className="formation-list-bar__number">{number}</span>
-                  <span className="formation-list-bar__name">{formation.name}</span>
-                </span>
-                <FormationStageSvg
+          <SortableContext
+            items={formations.map((formation) => formation.id)}
+            strategy={horizontalListSortingStrategy}
+          >
+            <ToggleButtonGroup
+              exclusive
+              value={state.selectedFormationId}
+              onChange={handleSelect}
+              className="formation-list-bar__group"
+            >
+              {formations.map((formation, index) => (
+                <FormationListItem
+                  key={formation.id}
+                  formation={formation}
+                  number={index + 1}
+                  selected={formation.id === state.selectedFormationId}
                   members={getPlacedMembers(state.show, formation.id)}
-                  className="formation-list-bar__thumbnail"
-                  minimal
+                  selectedItemRef={selectedItemRef}
                 />
-              </ToggleButton>
-            );
-          })}
-        </ToggleButtonGroup>
+              ))}
+            </ToggleButtonGroup>
+          </SortableContext>
+        </DndContext>
       </div>
       <div className="formation-list-bar__actions">
         <Tooltip title={ADD_FORMATION_LABEL}>

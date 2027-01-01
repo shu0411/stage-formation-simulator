@@ -29,6 +29,15 @@
   align-items: flex-start;
   gap: 0.125rem;
   padding: 0.125rem 0.1875rem;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.formation-list-bar__group .MuiToggleButton-root.formation-list-bar__item--dragging {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
 }
 
 .formation-list-bar__title {

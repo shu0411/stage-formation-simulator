@@ -299,3 +299,152 @@ test.describe('フォーメーションリスト', () => {
     }
   });
 });
+
+test.describe('ドラッグでの並び替え', () => {
+  function nameTexts(page: import('@playwright/test').Page) {
+    return page.locator('.formation-list-bar__name').allTextContents();
+  }
+
+  async function centerOf(locator: import('@playwright/test').Locator) {
+    const box = await locator.boundingBox();
+    if (!box) {
+      throw new Error('element not visible');
+    }
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  /** 開始条件(6px以上の移動)を満たしたうえでfromからtoへドラッグし、ドロップする。 */
+  async function dragHorizontally(
+    page: import('@playwright/test').Page,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, from.y, { steps: 5 });
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+  }
+
+  test('マウスでドラッグして別の位置へドロップすると、並び順が変わり番号が振り直され、ドロップした項目が選択される', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+    await page.getByLabel('フォーメーションを追加').click();
+    await expect
+      .poll(() => nameTexts(page))
+      .toEqual(['フォーメーション1', 'フォーメーション2', 'フォーメーション3']);
+
+    const source = page.getByRole('button', { name: 'フォーメーション2' });
+    const target = page.getByRole('button', { name: 'フォーメーション3' });
+    await dragHorizontally(page, await centerOf(source), await centerOf(target));
+
+    await expect
+      .poll(() => nameTexts(page))
+      .toEqual(['フォーメーション1', 'フォーメーション3', 'フォーメーション2']);
+    await expect(page.getByRole('button', { name: 'フォーメーション3' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByRole('button', { name: 'フォーメーション3' })).toHaveText(
+      /フォーメーション2/,
+    );
+  });
+
+  test('元の位置でドロップすると並び順は変わらず未保存の変更にもならない。ドロップした項目は選択中になる', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+    // 追加自体で未保存の変更になるため、ドラッグ前に保存していったんisDirtyを解消しておく
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: '保存' }).click();
+
+    const target = page.getByRole('button', { name: 'フォーメーション2' });
+    const point = await centerOf(target);
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    await page.mouse.move(point.x + 10, point.y, { steps: 5 });
+    await page.mouse.move(point.x, point.y, { steps: 5 });
+    await page.mouse.up();
+
+    await expect.poll(() => nameTexts(page)).toEqual(['フォーメーション1', 'フォーメーション2']);
+    await expect(target).toHaveAttribute('aria-pressed', 'true');
+
+    let dialogAppeared = false;
+    page.once('dialog', () => {
+      dialogAppeared = true;
+    });
+    await page.reload();
+    expect(dialogAppeared).toBe(false);
+  });
+
+  test('ドラッグ中にEscapeキーを押すと並び順も選択も変わらない', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+    await page.getByLabel('フォーメーションを追加').click();
+
+    const source = page.getByRole('button', { name: 'フォーメーション1' });
+    const target = page.getByRole('button', { name: 'フォーメーション3' });
+    const from = await centerOf(source);
+    const to = await centerOf(target);
+
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, from.y, { steps: 5 });
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+
+    await expect
+      .poll(() => nameTexts(page))
+      .toEqual(['フォーメーション1', 'フォーメーション2', 'フォーメーション3']);
+    // 追加を2回行った直後は、直近に追加したフォーメーション3が選択されたままのはず
+    await expect(page.getByRole('button', { name: 'フォーメーション3' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('ドラッグで並び替えた後、保存→再読み込みで並び順が再現される', async ({ page }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+    await page.getByLabel('フォーメーションを追加').click();
+
+    const source = page.getByRole('button', { name: 'フォーメーション1' });
+    const target = page.getByRole('button', { name: 'フォーメーション3' });
+    await dragHorizontally(page, await centerOf(source), await centerOf(target));
+    await expect
+      .poll(() => nameTexts(page))
+      .toEqual(['フォーメーション2', 'フォーメーション3', 'フォーメーション1']);
+
+    await page.getByRole('button', { name: '保存' }).click();
+    await page.reload();
+
+    await expect
+      .poll(() => nameTexts(page))
+      .toEqual(['フォーメーション2', 'フォーメーション3', 'フォーメーション1']);
+  });
+
+  test('先頭では左へ移動、末尾では右へ移動の無効化、矢印キーでの項目間フォーカス移動が引き続き使える', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByLabel('フォーメーションを追加').click();
+
+    await page.getByRole('button', { name: 'フォーメーション1' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('button', { name: 'フォーメーション2' })).toBeFocused();
+
+    await page.getByLabel('フォーメーションの操作').click();
+    await expect(page.getByRole('menuitem', { name: '左へ移動' })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    await expect(page.getByRole('menuitem', { name: '右へ移動' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+});
