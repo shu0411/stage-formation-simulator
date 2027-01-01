@@ -12,11 +12,20 @@
 詳細はこの AGENTS.md に書かず、以下を正とする。
 
 - [docs/spec/concept.md](docs/spec/concept.md) — 企画。目的・想定ユーザー・MVP の範囲・将来拡張
-- [docs/spec/design.md](docs/spec/design.md) — 設計。1 章が仕様設計（機能仕様・座標系・共通ルール）、
-  2 章が技術設計（システム構成・データ設計・テスト方針）
+- [docs/spec/design.md](docs/spec/design.md) — システム全体の設計の骨組み。1 章が仕様設計
+  （画面構成・機能の概要・座標系・共通ルール）、2 章が技術設計（システム構成・データ設計・
+  テスト方針）
+- GitHub Issue の本文 — 変更ごとの仕様と技術設計
+- テストコード（`src/**/__tests__/`・`e2e/`）— 細かな挙動（閾値・文言・受け入れ条件）の正
 - [README.md](README.md) — セットアップと開発コマンド（dev / lint / format / test / test:e2e / build）
 
-挙動や構成を変更したら、design.md・README を同じ変更内で更新する。
+design.md は、骨組み（共通ルール、画面構成、データ設計、層の構成、技術選定）が変わるとき
+だけ同じ変更内で更新する。機能ごとの細かな挙動の変更では更新しない（Issue とテストに書く）。
+README は、セットアップや開発コマンドが変わったら同じ変更内で更新する。
+
+設計は `design-issue` スキル（または `design-by-claude` ラベル）で Issue 本文に書く。
+このリポジトリでは `create-design` スキルを使わない（design.md を機能ごとの仕様書として
+作り直してしまうため）。design.md の骨組みを直すときは、この文書の方針に沿って直接編集する。
 
 ## 技術スタック
 
