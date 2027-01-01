@@ -23,6 +23,10 @@ design.md は、骨組み（共通ルール、画面構成、データ設計、�
 だけ同じ変更内で更新する。機能ごとの細かな挙動の変更では更新しない（Issue とテストに書く）。
 README は、セットアップや開発コマンドが変わったら同じ変更内で更新する。
 
+設計は `design-issue` スキル（または `design-by-claude` ラベル）で Issue 本文に書く。
+このリポジトリでは `create-design` スキルを使わない（design.md を機能ごとの仕様書として
+作り直してしまうため）。design.md の骨組みを直すときは、この文書の方針に沿って直接編集する。
+
 ## 技術スタック
 
 React + TypeScript + Vite。3D 描画は Three.js（React Three Fiber + Drei）、
